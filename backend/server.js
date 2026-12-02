@@ -1,7 +1,6 @@
 const express = require("express");
 const cors = require("cors");
 const dotenv = require("dotenv");
-const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
 dotenv.config();
@@ -19,6 +18,10 @@ const prisma = new PrismaClient({
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+
+/* =========================
+   MIDDLEWARE
+========================= */
 
 app.use(
   cors({
@@ -49,8 +52,12 @@ app.get("/", (req, res) => {
 app.get("/api/services", async (req, res) => {
   try {
     const services = await prisma.service.findMany({
-      where: { active: true },
-      orderBy: { name: "asc" },
+      where: {
+        active: true,
+      },
+      orderBy: {
+        name: "asc",
+      },
     });
 
     res.json({
@@ -73,7 +80,13 @@ app.get("/api/services", async (req, res) => {
 
 app.post("/api/bookings", async (req, res) => {
   try {
-    const { name, email, phone, service, message } = req.body;
+    const {
+      name,
+      email,
+      phone,
+      service,
+      message,
+    } = req.body;
 
     if (!name || !email || !service || !message) {
       return res.status(400).json({
@@ -98,11 +111,12 @@ app.post("/api/bookings", async (req, res) => {
       });
     }
 
-    const selectedService = await prisma.service.findUnique({
-      where: {
-        name: service,
-      },
-    });
+    const selectedService =
+      await prisma.service.findUnique({
+        where: {
+          name: service,
+        },
+      });
 
     if (!selectedService) {
       return res.status(400).json({
@@ -111,21 +125,23 @@ app.post("/api/bookings", async (req, res) => {
       });
     }
 
-    const booking = await prisma.booking.create({
-      data: {
-        clientId: client.id,
-        serviceId: selectedService.id,
-        description: message,
-      },
-      include: {
-        client: true,
-        service: true,
-      },
-    });
+    const booking =
+      await prisma.booking.create({
+        data: {
+          clientId: client.id,
+          serviceId: selectedService.id,
+          description: message,
+        },
+        include: {
+          client: true,
+          service: true,
+        },
+      });
 
     res.status(201).json({
       success: true,
-      message: "Your project request has been submitted successfully.",
+      message:
+        "Your project request has been submitted successfully.",
       booking: {
         id: booking.id,
         client: booking.client.name,
@@ -139,7 +155,8 @@ app.post("/api/bookings", async (req, res) => {
 
     res.status(500).json({
       success: false,
-      message: "Something went wrong while submitting your request.",
+      message:
+        "Something went wrong while submitting your request.",
     });
   }
 });
@@ -155,12 +172,16 @@ app.post("/api/admin/login", async (req, res) => {
     if (!username || !password) {
       return res.status(400).json({
         success: false,
-        message: "Username and password are required.",
+        message:
+          "Username and password are required.",
       });
     }
 
-    const adminUsername = process.env.ADMIN_USERNAME;
-    const adminPassword = process.env.ADMIN_PASSWORD;
+    const adminUsername =
+      process.env.ADMIN_USERNAME;
+
+    const adminPassword =
+      process.env.ADMIN_PASSWORD;
 
     if (
       username !== adminUsername ||
@@ -168,7 +189,8 @@ app.post("/api/admin/login", async (req, res) => {
     ) {
       return res.status(401).json({
         success: false,
-        message: "Invalid username or password.",
+        message:
+          "Invalid username or password.",
       });
     }
 
@@ -204,16 +226,21 @@ app.post("/api/admin/login", async (req, res) => {
 
 function authenticateAdmin(req, res, next) {
   try {
-    const authHeader = req.headers.authorization;
+    const authHeader =
+      req.headers.authorization;
 
-    if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    if (
+      !authHeader ||
+      !authHeader.startsWith("Bearer ")
+    ) {
       return res.status(401).json({
         success: false,
         message: "Authentication required.",
       });
     }
 
-    const token = authHeader.split(" ")[1];
+    const token =
+      authHeader.split(" ")[1];
 
     const decoded = jwt.verify(
       token,
@@ -233,13 +260,14 @@ function authenticateAdmin(req, res, next) {
   } catch (error) {
     return res.status(401).json({
       success: false,
-      message: "Invalid or expired authentication token.",
+      message:
+        "Invalid or expired authentication token.",
     });
   }
 }
 
 /* =========================
-   PROTECTED BOOKINGS
+   GET ALL BOOKINGS
 ========================= */
 
 app.get(
@@ -247,22 +275,26 @@ app.get(
   authenticateAdmin,
   async (req, res) => {
     try {
-      const bookings = await prisma.booking.findMany({
-        include: {
-          client: true,
-          service: true,
-        },
-        orderBy: {
-          createdAt: "desc",
-        },
-      });
+      const bookings =
+        await prisma.booking.findMany({
+          include: {
+            client: true,
+            service: true,
+          },
+          orderBy: {
+            createdAt: "desc",
+          },
+        });
 
       res.json({
         success: true,
         bookings,
       });
     } catch (error) {
-      console.error("GET BOOKINGS ERROR:", error);
+      console.error(
+        "GET BOOKINGS ERROR:",
+        error
+      );
 
       res.status(500).json({
         success: false,
@@ -290,13 +322,16 @@ app.get(
         });
       }
 
-      const booking = await prisma.booking.findUnique({
-        where: { id },
-        include: {
-          client: true,
-          service: true,
-        },
-      });
+      const booking =
+        await prisma.booking.findUnique({
+          where: {
+            id,
+          },
+          include: {
+            client: true,
+            service: true,
+          },
+        });
 
       if (!booking) {
         return res.status(404).json({
@@ -310,7 +345,10 @@ app.get(
         booking,
       });
     } catch (error) {
-      console.error("GET BOOKING ERROR:", error);
+      console.error(
+        "GET BOOKING ERROR:",
+        error
+      );
 
       res.status(500).json({
         success: false,
@@ -341,36 +379,48 @@ app.patch(
 
       const amount = Number(quotedAmount);
 
-      if (!Number.isFinite(amount) || amount <= 0) {
+      if (
+        !Number.isFinite(amount) ||
+        amount <= 0
+      ) {
         return res.status(400).json({
           success: false,
-          message: "Please enter a valid quotation amount.",
+          message:
+            "Please enter a valid quotation amount.",
         });
       }
 
-      const booking = await prisma.booking.update({
-        where: { id },
-        data: {
-          quotedAmount: amount,
-          status: "QUOTED",
-        },
-        include: {
-          client: true,
-          service: true,
-        },
-      });
+      const booking =
+        await prisma.booking.update({
+          where: {
+            id,
+          },
+          data: {
+            quotedAmount: amount,
+            status: "QUOTED",
+          },
+          include: {
+            client: true,
+            service: true,
+          },
+        });
 
       res.json({
         success: true,
-        message: "Quotation saved successfully.",
+        message:
+          "Quotation saved successfully.",
         booking,
       });
     } catch (error) {
-      console.error("QUOTE UPDATE ERROR:", error);
+      console.error(
+        "QUOTE UPDATE ERROR:",
+        error
+      );
 
       res.status(500).json({
         success: false,
-        message: "Unable to save quotation.",
+        message:
+          "Unable to save quotation.",
       });
     }
   }
@@ -389,12 +439,12 @@ app.patch(
       const { status } = req.body;
 
       const allowedStatuses = [
-  "PENDING",
-  "QUOTED",
-  "IN_PROGRESS",
-  "COMPLETED",
-  "CANCELLED",
-];
+        "PENDING",
+        "QUOTED",
+        "IN_PROGRESS",
+        "COMPLETED",
+        "CANCELLED",
+      ];
 
       if (!Number.isInteger(id)) {
         return res.status(400).json({
@@ -406,30 +456,41 @@ app.patch(
       if (!allowedStatuses.includes(status)) {
         return res.status(400).json({
           success: false,
-          message: "Invalid booking status.",
+          message:
+            "Invalid booking status.",
         });
       }
 
-      const booking = await prisma.booking.update({
-        where: { id },
-        data: { status },
-        include: {
-          client: true,
-          service: true,
-        },
-      });
+      const booking =
+        await prisma.booking.update({
+          where: {
+            id,
+          },
+          data: {
+            status,
+          },
+          include: {
+            client: true,
+            service: true,
+          },
+        });
 
       res.json({
         success: true,
-        message: "Booking status updated successfully.",
+        message:
+          "Booking status updated successfully.",
         booking,
       });
     } catch (error) {
-      console.error("STATUS UPDATE ERROR:", error);
+      console.error(
+        "STATUS UPDATE ERROR:",
+        error
+      );
 
       res.status(500).json({
         success: false,
-        message: "Unable to update booking status.",
+        message:
+          "Unable to update booking status.",
       });
     }
   }
@@ -454,19 +515,258 @@ app.delete(
       }
 
       await prisma.booking.delete({
-        where: { id },
+        where: {
+          id,
+        },
       });
 
       res.json({
         success: true,
-        message: "Booking deleted successfully.",
+        message:
+          "Booking deleted successfully.",
       });
     } catch (error) {
-      console.error("DELETE BOOKING ERROR:", error);
+      console.error(
+        "DELETE BOOKING ERROR:",
+        error
+      );
 
       res.status(500).json({
         success: false,
-        message: "Unable to delete booking.",
+        message:
+          "Unable to delete booking.",
+      });
+    }
+  }
+);
+
+/* =========================
+   PAYMENT MANAGEMENT
+========================= */
+
+/* =========================
+   GET ALL PAYMENTS
+========================= */
+
+app.get(
+  "/api/payments",
+  authenticateAdmin,
+  async (req, res) => {
+    try {
+      const payments =
+        await prisma.payment.findMany({
+          include: {
+            booking: {
+              include: {
+                client: true,
+                service: true,
+              },
+            },
+          },
+          orderBy: {
+            createdAt: "desc",
+          },
+        });
+
+      res.json({
+        success: true,
+        payments,
+      });
+    } catch (error) {
+      console.error(
+        "GET PAYMENTS ERROR:",
+        error
+      );
+
+      res.status(500).json({
+        success: false,
+        message:
+          "Unable to load payments.",
+      });
+    }
+  }
+);
+
+/* =========================
+   CREATE PAYMENT
+========================= */
+
+app.post(
+  "/api/bookings/:id/payments",
+  authenticateAdmin,
+  async (req, res) => {
+    try {
+      const bookingId =
+        Number(req.params.id);
+
+      const {
+        amount,
+        method,
+        transactionId,
+      } = req.body;
+
+      if (!Number.isInteger(bookingId)) {
+        return res.status(400).json({
+          success: false,
+          message:
+            "Invalid booking ID.",
+        });
+      }
+
+      const validMethods = [
+        "MPESA",
+        "PAYPAL",
+      ];
+
+      if (!validMethods.includes(method)) {
+        return res.status(400).json({
+          success: false,
+          message:
+            "Invalid payment method.",
+        });
+      }
+
+      const paymentAmount =
+        Number(amount);
+
+      if (
+        !Number.isFinite(
+          paymentAmount
+        ) ||
+        paymentAmount <= 0
+      ) {
+        return res.status(400).json({
+          success: false,
+          message:
+            "Please enter a valid payment amount.",
+        });
+      }
+
+      const booking =
+        await prisma.booking.findUnique({
+          where: {
+            id: bookingId,
+          },
+        });
+
+      if (!booking) {
+        return res.status(404).json({
+          success: false,
+          message:
+            "Booking not found.",
+        });
+      }
+
+      const payment =
+        await prisma.payment.create({
+          data: {
+            bookingId,
+            amount: paymentAmount,
+            method,
+            transactionId:
+              transactionId || null,
+            status: "PENDING",
+          },
+          include: {
+            booking: {
+              include: {
+                client: true,
+                service: true,
+              },
+            },
+          },
+        });
+
+      res.status(201).json({
+        success: true,
+        message:
+          "Payment recorded successfully.",
+        payment,
+      });
+    } catch (error) {
+      console.error(
+        "CREATE PAYMENT ERROR:",
+        error
+      );
+
+      res.status(500).json({
+        success: false,
+        message:
+          "Unable to record payment.",
+      });
+    }
+  }
+);
+
+/* =========================
+   UPDATE PAYMENT STATUS
+========================= */
+
+app.patch(
+  "/api/payments/:id/status",
+  authenticateAdmin,
+  async (req, res) => {
+    try {
+      const id = Number(req.params.id);
+      const { status } = req.body;
+
+      const allowedStatuses = [
+        "PENDING",
+        "PAID",
+        "FAILED",
+        "REFUNDED",
+      ];
+
+      if (!Number.isInteger(id)) {
+        return res.status(400).json({
+          success: false,
+          message:
+            "Invalid payment ID.",
+        });
+      }
+
+      if (!allowedStatuses.includes(status)) {
+        return res.status(400).json({
+          success: false,
+          message:
+            "Invalid payment status.",
+        });
+      }
+
+      const payment =
+        await prisma.payment.update({
+          where: {
+            id,
+          },
+          data: {
+            status,
+          },
+          include: {
+            booking: {
+              include: {
+                client: true,
+                service: true,
+              },
+            },
+          },
+        });
+
+      res.json({
+        success: true,
+        message:
+          "Payment status updated successfully.",
+        payment,
+      });
+    } catch (error) {
+      console.error(
+        "PAYMENT STATUS ERROR:",
+        error
+      );
+
+      res.status(500).json({
+        success: false,
+        message:
+          "Unable to update payment status.",
       });
     }
   }
@@ -477,10 +777,22 @@ app.delete(
 ========================= */
 
 app.listen(PORT, () => {
-  console.log("----------------------------------");
-  console.log("       KING ANALYTICS API");
-  console.log("----------------------------------");
-  console.log(`Server: http://localhost:${PORT}`);
-  console.log("PostgreSQL: Connected through Prisma");
-  console.log("Admin authentication: Enabled");
+  console.log(
+    "----------------------------------"
+  );
+  console.log(
+    "       KING ANALYTICS API"
+  );
+  console.log(
+    "----------------------------------"
+  );
+  console.log(
+    `Server: http://localhost:${PORT}`
+  );
+  console.log(
+    "PostgreSQL: Connected through Prisma"
+  );
+  console.log(
+    "Admin authentication: Enabled"
+  );
 });

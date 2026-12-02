@@ -1,12 +1,23 @@
 {
+  "buildCommand": "npm run build",
   "rewrites": [
+    { "source": "/admin", "destination": "/admin.html" },
+    { "source": "/admin/(.*)", "destination": "/admin.html" }
+  ],
+  "headers": [
     {
       "source": "/admin",
-      "destination": "/index.html"
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
+        { "key": "X-Frame-Options", "value": "DENY" }
+      ]
     },
     {
       "source": "/admin/(.*)",
-      "destination": "/index.html"
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex, nofollow" },
+        { "key": "X-Frame-Options", "value": "DENY" }
+      ]
     }
   ]
 }
